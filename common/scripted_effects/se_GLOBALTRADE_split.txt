@@ -1,6 +1,16 @@
 ﻿GT_split_do_global_trade_split = {
 	set_global_variable = global_trade_triggered
 	every_country = {
+		GT_split_cache_DEMAND_reserve_accumulation_basis_svalues = yes
+		every_governorships = {
+			# Fallback for governorships created since the quarterly cache ran
+			if = {
+				limit = { NOT = { has_variable = governorship_shipping_power_cached } }
+				TRADE_governorship_get_pops_this_quarter = yes
+				GT_split_cache_governorship_quarterly_shipping = yes
+			}
+			GT_split_cache_demand_governorship = { type = $type$ }
+		}
 		GT_split_cache_demand_country = { type = $type$ }
 	}
 	GT_split_reset_global_TZ_variables = { type = $type$ }
@@ -9,10 +19,7 @@
 	GT_reset_all_customs_union_for_sale_values = { type = $type$ }
 	every_country = {
 		GT_split_set_customs_union_scope = yes
-		GT_split_cache_DEMAND_reserve_accumulation_basis_svalues = yes
 		every_governorships = {
-			TRADE_governorship_get_pops_this_quarter = yes
-			GT_split_cache_governorship_infrastructure_capacity = yes
 			GT_split_declare_sell_to_TZ_aggregate_stockpile = { type = $type$ }
 			# GT_split_calculate_all_trade_shares = yes # Now handled within the distribution of income and expenses
 			GT_split_reset_queued_trade_expenses_due_shipping = yes
@@ -91,10 +98,48 @@ GT_split_cache_demand_country = {
 }
 
 GT_split_cache_demand_country_tradegood = {
+	# Scope: Country. Sums the governorship cache instead of re-evaluating demand
 	set_variable = {
 		name = DEMAND_country_$tradegood$_cached
-		value = DEMAND_country_$tradegood$
+		value = {
+			value = 0
+			every_governorships = {
+				add = var:DEMAND_$tradegood$_cached
+			}
+		}
 	}
+}
+
+GT_split_cache_demand_governorship = {
+	# Scope: Governorship
+	every_tradegood_$type$_complex = {
+		APPLY = GT_split_cache_demand_governorship_tradegood
+	}
+}
+
+GT_split_cache_demand_governorship_tradegood = {
+	set_variable = {
+		name = DEMAND_$tradegood$_cached
+		value = DEMAND_$tradegood$
+	}
+}
+
+GT_split_cache_governorship_quarterly_shipping = {
+	# Scope: Governorship. 
+	# Function: Cache the shipping and infrastructure values
+	# Run after TRADE_governorship_get_pops_this_quarter
+	set_variable = {
+		name = governorship_shipping_power_cached
+		value = {
+			value = 0
+			every_governorship_state = {
+				every_state_province = {
+					add = SHIPPING_province_power
+				}
+			}
+		}
+	}
+	GT_split_cache_governorship_infrastructure_capacity = yes
 }
 
 GT_split_cache_DEMAND_reserve_accumulation_basis_svalues = {
@@ -716,6 +761,7 @@ GT_split_update_governorship_vars = {
 			TRADE_governorship_get_pops_this_quarter = yes
 			TRADE_set_internal_trade_scope = yes
 			TRADE_update_governorship_TZs = yes
+			GT_split_cache_governorship_quarterly_shipping = yes
 		}
 	}
 }
@@ -766,7 +812,7 @@ GT_split_declare_sell_amount = {
 	}
 	if = {
 		limit = {
-			var:$tradegood$_stockpile > DEMAND_$tradegood$
+			var:$tradegood$_stockpile > var:DEMAND_$tradegood$_cached
 		}
 		set_variable = {
 			name = for_sale_$tradegood$
@@ -774,7 +820,7 @@ GT_split_declare_sell_amount = {
 		}
 		change_variable = {
 			name = for_sale_$tradegood$
-			subtract = DEMAND_$tradegood$
+			subtract = var:DEMAND_$tradegood$_cached
 		}
 		# Cap at governorship infra capacity
 		set_local_variable = {
@@ -1796,186 +1842,98 @@ GT_split_get_country_global_market_penetration_tradegood = {
 		}
 	}
 	else = {
-		set_local_variable = {
-			name = from_india_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:india_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_india
-			}
-		}
-		set_local_variable = {
-			name = from_east_north_america_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:east_north_america_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_east_north_america
-			}
-		}
-		set_local_variable = {
-			name = from_west_north_america_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:west_north_america_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_west_north_america
-			}
-		}
-		set_local_variable = {
-			name = from_caribbean_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:caribbean_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_caribbean
-			}
-		}
-		set_local_variable = {
-			name = from_west_south_america_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:west_south_america_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_west_south_america
-			}
-		}
-		set_local_variable = {
-			name = from_east_south_america_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:east_south_america_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_east_south_america
-			}
-		}
-		set_local_variable = {
-			name = from_south_east_asia_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:south_east_asia_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_south_east_asia
-			}
-		}
-		set_local_variable = {
-			name = from_indo_china_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:indo_china_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_indo_china
-			}
-		}
-		set_local_variable = {
-			name = from_yellow_sea_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:yellow_sea_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_yellow_sea
-			}
-		}
-		set_local_variable = {
-			name = from_southern_africa_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:southern_africa_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_southern_africa
-			}
-		}
-		set_local_variable = {
-			name = from_west_africa_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:west_africa_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_west_africa
-			}
-		}
-		set_local_variable = {
-			name = from_east_africa_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:east_africa_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_east_africa
-			}
-		}
-		set_local_variable = {
-			name = from_middle_east_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:middle_east_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_middle_east
-			}
-		}
-		set_local_variable = {
-			name = from_western_steppe_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:western_steppe_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_western_steppe
-			}
-		}
-		set_local_variable = {
-			name = from_eastern_steppe_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:eastern_steppe_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_eastern_steppe
-			}
-		}
-		set_local_variable = {
-			name = from_upper_yangtzi_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:upper_yangtzi_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_upper_yangtzi
-			}
-		}
-		set_local_variable = {
-			name = from_atlantic_seaboard_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:atlantic_seaboard_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_atlantic_seaboard
-			}
-		}
-		set_local_variable = {
-			name = from_central_europe_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:central_europe_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_central_europe
-			}
-		}
-		set_local_variable = {
-			name = from_west_mediterranean_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:west_mediterranean_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_west_mediterranean
-			}
-		}
-		set_local_variable = {
-			name = from_baltic_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:baltic_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_baltic
-			}
-		}
-		set_local_variable = {
-			name = from_east_europe_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:east_europe_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_east_europe
-			}
-		}
-		set_local_variable = {
-			name = from_east_mediterranean_country_global_market_penetration_$tradegood$
-			value = {
-				value = global_var:east_mediterranean_percentage_of_global_stockpile_$tradegood$
-				multiply = var:TZ_penetration_east_mediterranean
-			}
-		}
-		# Sum up all the contributions
 		set_variable = {
 			name = country_global_market_penetration_$tradegood$
 			value = {
-				value = local_var:from_india_country_global_market_penetration_$tradegood$
-				add = local_var:from_east_north_america_country_global_market_penetration_$tradegood$
-				add = local_var:from_west_north_america_country_global_market_penetration_$tradegood$
-				add = local_var:from_caribbean_country_global_market_penetration_$tradegood$
-				add = local_var:from_west_south_america_country_global_market_penetration_$tradegood$
-				add = local_var:from_east_south_america_country_global_market_penetration_$tradegood$
-				add = local_var:from_south_east_asia_country_global_market_penetration_$tradegood$
-				add = local_var:from_indo_china_country_global_market_penetration_$tradegood$
-				add = local_var:from_yellow_sea_country_global_market_penetration_$tradegood$
-				add = local_var:from_southern_africa_country_global_market_penetration_$tradegood$
-				add = local_var:from_west_africa_country_global_market_penetration_$tradegood$
-				add = local_var:from_east_africa_country_global_market_penetration_$tradegood$
-				add = local_var:from_middle_east_country_global_market_penetration_$tradegood$
-				add = local_var:from_western_steppe_country_global_market_penetration_$tradegood$
-				add = local_var:from_eastern_steppe_country_global_market_penetration_$tradegood$
-				add = local_var:from_upper_yangtzi_country_global_market_penetration_$tradegood$
-				add = local_var:from_atlantic_seaboard_country_global_market_penetration_$tradegood$
-				add = local_var:from_central_europe_country_global_market_penetration_$tradegood$
-				add = local_var:from_west_mediterranean_country_global_market_penetration_$tradegood$
-				add = local_var:from_baltic_country_global_market_penetration_$tradegood$
-				add = local_var:from_east_europe_country_global_market_penetration_$tradegood$
-				add = local_var:from_east_mediterranean_country_global_market_penetration_$tradegood$
+				value = 0
+				add = {
+					value = global_var:india_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_india
+				}
+				add = {
+					value = global_var:east_north_america_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_east_north_america
+				}
+				add = {
+					value = global_var:west_north_america_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_west_north_america
+				}
+				add = {
+					value = global_var:caribbean_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_caribbean
+				}
+				add = {
+					value = global_var:west_south_america_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_west_south_america
+				}
+				add = {
+					value = global_var:east_south_america_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_east_south_america
+				}
+				add = {
+					value = global_var:south_east_asia_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_south_east_asia
+				}
+				add = {
+					value = global_var:indo_china_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_indo_china
+				}
+				add = {
+					value = global_var:yellow_sea_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_yellow_sea
+				}
+				add = {
+					value = global_var:southern_africa_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_southern_africa
+				}
+				add = {
+					value = global_var:west_africa_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_west_africa
+				}
+				add = {
+					value = global_var:east_africa_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_east_africa
+				}
+				add = {
+					value = global_var:middle_east_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_middle_east
+				}
+				add = {
+					value = global_var:western_steppe_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_western_steppe
+				}
+				add = {
+					value = global_var:eastern_steppe_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_eastern_steppe
+				}
+				add = {
+					value = global_var:upper_yangtzi_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_upper_yangtzi
+				}
+				add = {
+					value = global_var:atlantic_seaboard_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_atlantic_seaboard
+				}
+				add = {
+					value = global_var:central_europe_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_central_europe
+				}
+				add = {
+					value = global_var:west_mediterranean_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_west_mediterranean
+				}
+				add = {
+					value = global_var:baltic_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_baltic
+				}
+				add = {
+					value = global_var:east_europe_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_east_europe
+				}
+				add = {
+					value = global_var:east_mediterranean_percentage_of_global_stockpile_$tradegood$
+					multiply = var:TZ_penetration_east_mediterranean
+				}
 			}
 		}
 
@@ -2032,7 +1990,7 @@ GT_split_get_order_size_modifier_tradegood = {
 					limit = {
 						has_variable = order_size_modifier_$tradegood$
 					}
-					var:order_size_modifier_$tradegood$ < DEMAND_country_$tradegood$
+					var:order_size_modifier_$tradegood$ < var:DEMAND_country_$tradegood$_cached
 				}
 			}
 			change_variable = {
@@ -2111,11 +2069,11 @@ GT_split_create_order_tradegood = {
 	}
 	if = {
 		limit = {
-			var:$tradegood$_stockpile < DEMAND_$tradegood$
+			var:$tradegood$_stockpile < var:DEMAND_$tradegood$_cached
 		}
 		set_variable = {
 			name = order_size_$tradegood$
-			value = DEMAND_$tradegood$
+			value = var:DEMAND_$tradegood$_cached
 		}
 		change_variable = {
 			name = order_size_$tradegood$
@@ -2546,18 +2504,21 @@ GT_split_get_global_import_unit_price_basic = {
 GT_split_get_global_import_unit_price_basic_country = {
 	# Scope: Random country
 	# Function: More efficient method of creating a global import price
-	change_global_variable = {
-		name = global_demand_$tradegood$
-		add = {
-			value = var:DEMAND_country_$tradegood$_cached
-			multiply = var:country_global_market_penetration_$tradegood$
+	if = {
+		limit = { var:country_global_market_penetration_$tradegood$ > 0 }
+		change_global_variable = {
+			name = global_demand_$tradegood$
+			add = {
+				value = var:DEMAND_country_$tradegood$_cached
+				multiply = var:country_global_market_penetration_$tradegood$
+			}
 		}
-	}
-	change_global_variable = {
-		name = global_supply_$tradegood$
-		add = {
-			value = GOODS_national_production_$tradegood$
-			multiply = var:country_global_market_penetration_$tradegood$
+		change_global_variable = {
+			name = global_supply_$tradegood$
+			add = {
+				value = GOODS_national_production_$tradegood$
+				multiply = var:country_global_market_penetration_$tradegood$
+			}
 		}
 	}
 }
@@ -3544,7 +3505,7 @@ GT_split_scale_wealth_owed_and_order_size_tradegood = {
 					flag:$tradegood$ = flag:tin
 					flag:$tradegood$ = flag:peat
 					flag:$tradegood$ = flag:gems
-					flag:$tradegood$ = flag:cattle
+					flag:$tradegood$ = flag:livestock
 					flag:$tradegood$ = flag:oil
 					flag:$tradegood$ = flag:tea
 					flag:$tradegood$ = flag:coffee
@@ -5332,22 +5293,9 @@ GT_split_get_governorship_shipping_income = {
 	# Scope: Governorship
 	# Function: Get the shipping power of the governorship, then divide that by the total shipping capacity of the TZ, giving a percentage contribution to total shipping capacity in the TZ.
 	# Then multiply that by the TZ shipping income and grant this governorship the shipping income that is due based on ownership of the shipping industry
-	save_scope_as = this_governorship
 	set_variable = {
 		name = queued_trade_income_due_shipping
-		value = 0
-	}
-	every_governorship_state = {
-		every_state_province = {
-			save_scope_as = this_province
-
-			scope:this_governorship = {
-				change_variable = {
-					name = queued_trade_income_due_shipping
-					add = scope:this_province.SHIPPING_province_power
-				}
-			}
-		}
+		value = var:governorship_shipping_power_cached
 	}
 	change_variable = {
 		name = queued_trade_income_due_shipping

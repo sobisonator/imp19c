@@ -130,9 +130,10 @@ monthly_administration_pulse = {
 	}
 }
 
+# The quarterly update is spread over many days so that no single day does all the work.
+# Each entry below has its own delay.
 quarterly_trade_pulse = {
 	effect = {
-
 		if = {
 			limit = {
 				NOT = { has_global_variable = done_quarterly_trade }
@@ -160,6 +161,82 @@ quarterly_trade_pulse = {
 			}
 			WEALTH_generate_new_all_countries = yes
 			WEALTH_pay_wages_all_countries = yes
+			set_global_variable = {
+				name = done_quarterly_trade
+				days = 1
+			}
+		}
+	}
+
+	on_actions = {
+		delay = { days = 1 }
+		quarterly_country_finances
+		delay = { days = 2 }
+		quarterly_diplomacy
+		delay = { days = 3 }
+		quarterly_deficit_check
+		delay = { days = 3 }
+		quarterly_shipping_overview
+		delay = { days = 4 }
+		quarterly_reset_trade_transaction_totals
+		delay = { days = 5 }
+		quarterly_food_demand
+		delay = { days = 6 }
+		quarterly_luxury_demand
+		delay = { days = 7 }
+		quarterly_global_trade_food_stockpiles
+		delay = { days = 8 }
+		quarterly_global_trade_food_orders
+		delay = { days = 9 }
+		quarterly_global_trade_food_settlement
+		delay = { days = 12 }
+		quarterly_global_trade_luxury_stockpiles
+		delay = { days = 13 }
+		quarterly_global_trade_luxury_orders
+		delay = { days = 14 }
+		quarterly_global_trade_luxury_settlement
+		delay = { days = 18 }
+		quarterly_global_trade_luxury_2_stockpiles
+		delay = { days = 19 }
+		quarterly_global_trade_luxury_2_orders
+		delay = { days = 20 }
+		quarterly_global_trade_luxury_2_settlement
+		delay = { days = 27 }
+		quarterly_global_trade_3_stockpiles
+		delay = { days = 28 }
+		quarterly_global_trade_3_orders
+		delay = { days = 29 }
+		quarterly_global_trade_3_settlement
+		delay = { days = 36 }
+		quarterly_global_trade_4_stockpiles
+		delay = { days = 37 }
+		quarterly_global_trade_4_orders
+		delay = { days = 38 }
+		quarterly_global_trade_4_settlement
+		delay = { days = 45 }
+		quarterly_global_trade_5_stockpiles
+		delay = { days = 46 }
+		quarterly_global_trade_5_orders
+		delay = { days = 47 }
+		quarterly_global_trade_5_settlement
+		delay = { days = 54 }
+		quarterly_global_trade_6_stockpiles
+		delay = { days = 55 }
+		quarterly_global_trade_6_orders
+		delay = { days = 56 }
+		quarterly_global_trade_6_settlement
+		# Each country consumes on its own day, rather than every country on one day
+		delay = { days = { 61 80 } }
+		quarterly_apply_trade_changes_and_consume
+	}
+}
+
+quarterly_country_finances = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_country_finances }
+			}
 			# Cache currency power and currency power trade bonuses before trading
 			every_province = {
 				limit = {
@@ -175,45 +252,369 @@ quarterly_trade_pulse = {
 				MILITARY_update_supplies = yes
 				INCOME_calculate_and_distribute_military_procurement_wealth_owed = yes
 			}
-			DIPLOMACY_update_global_power_status = yes
-			AI_update_all_diplomatic_plays = yes
-
 			set_global_variable = {
-				name = done_quarterly_trade
+				name = done_quarterly_country_finances
 				days = 1
 			}
 		}
-
 	}
+}
+
+quarterly_diplomacy = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_diplomacy }
+			}
+			DIPLOMACY_update_global_power_status = yes
+			AI_update_all_diplomatic_plays = yes
+			set_global_variable = {
+				name = done_quarterly_diplomacy
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_shipping_overview = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_shipping_overview }
+			}
+			SHIPPING_update_TZ_overview_piecharts = yes
+			set_global_variable = {
+				name = done_quarterly_shipping_overview
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_food_demand = {
 	events = {
-		# piechart_update.1 # Update shipping values
 		debug_demand.1
-		debug_demand.2
-		# trade.2 # Defunct
-		# debug_demand.3 # Produce manufactured goods
 	}
+}
 
-	on_actions = {
-		# Trigger the trade for each category one by one within this quarter
-		
-		quarterly_reset_trade_transaction_totals
-		quarterly_global_trade_food
-		delay = { days = 1 }
-		quarterly_deficit_check
-		delay = { days = 9 }
-		quarterly_global_trade_luxury
-		delay = { days = 18 }
-		quarterly_global_trade_luxury_2
-		delay = { days = 27 }
-		quarterly_global_trade_3
-		delay = { days = 36 }
-		quarterly_global_trade_4
-		delay = { days = 45 }
-		quarterly_global_trade_5
-		delay = { days = 54 }
-		quarterly_global_trade_6
-		delay = { days = 61 }
-		quarterly_apply_trade_changes_and_consume
+quarterly_luxury_demand = {
+	events = {
+		debug_demand.2
+	}
+}
+
+quarterly_global_trade_food_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_food_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = food }
+			set_global_variable = {
+				name = done_quarterly_global_trade_food_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_food_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_food_orders }
+			}
+			GT_split_trade_phase_orders = { type = food }
+			set_global_variable = {
+				name = done_quarterly_global_trade_food_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_food_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_food_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = food }
+			set_global_variable = {
+				name = done_quarterly_global_trade_food_settlement
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_luxury_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_luxury_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = luxury }
+			set_global_variable = {
+				name = done_quarterly_global_trade_luxury_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_luxury_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_luxury_orders }
+			}
+			GT_split_trade_phase_orders = { type = luxury }
+			set_global_variable = {
+				name = done_quarterly_global_trade_luxury_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_luxury_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_luxury_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = luxury }
+			set_global_variable = {
+				name = done_quarterly_global_trade_luxury_settlement
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_luxury_2_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_luxury_2_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = luxury_2 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_luxury_2_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_luxury_2_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_luxury_2_orders }
+			}
+			GT_split_trade_phase_orders = { type = luxury_2 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_luxury_2_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_luxury_2_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_luxury_2_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = luxury_2 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_luxury_2_settlement
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_3_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_3_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = 3 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_3_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_3_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_3_orders }
+			}
+			GT_split_trade_phase_orders = { type = 3 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_3_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_3_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_3_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = 3 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_3_settlement
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_4_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_4_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = 4 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_4_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_4_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_4_orders }
+			}
+			GT_split_trade_phase_orders = { type = 4 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_4_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_4_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_4_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = 4 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_4_settlement
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_5_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_5_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = 5 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_5_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_5_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_5_orders }
+			}
+			GT_split_trade_phase_orders = { type = 5 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_5_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_5_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_5_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = 5 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_5_settlement
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_6_stockpiles = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_6_stockpiles }
+			}
+			GT_split_trade_phase_stockpiles = { type = 6 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_6_stockpiles
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_6_orders = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_6_orders }
+			}
+			GT_split_trade_phase_orders = { type = 6 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_6_orders
+				days = 1
+			}
+		}
+	}
+}
+
+quarterly_global_trade_6_settlement = {
+	effect = {
+		if = {
+			limit = {
+				NOT = { has_global_variable = done_quarterly_global_trade_6_settlement }
+			}
+			GT_split_trade_phase_settlement = { type = 6 }
+			set_global_variable = {
+				name = done_quarterly_global_trade_6_settlement
+				days = 1
+			}
+		}
 	}
 }
 
@@ -260,7 +661,6 @@ quarterly_reset_trade_transaction_totals = {
 					GT_reset_trade_transaction_totals = yes
 				}
 			}
-			SHIPPING_update_TZ_overview_piecharts = yes
 			GT_split_update_governorship_vars = yes
 			GT_split_cache_TZ_penetration_values = yes
 		}
@@ -296,121 +696,6 @@ quarterly_apply_trade_changes_and_consume = {
 		set_variable = {
 			name = TRADE_national_income
 			value = TRADE_national_income
-		}
-
-	}
-}
-
-quarterly_global_trade_food = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_food }
-			}
-			GT_split_do_global_trade_split = { type = food }
-			set_global_variable = {
-				name = done_quarterly_global_trade_food
-				days = 1
-			}
-		}
-
-	}
-}
-quarterly_global_trade_luxury = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_luxury }
-			}
-			GT_split_do_global_trade_split = { type = luxury }
-			set_global_variable = {
-				name = done_quarterly_global_trade_luxury
-				days = 1
-			}
-		}
-
-	}
-}
-quarterly_global_trade_luxury_2 = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_luxury_2 }
-			}
-			GT_split_do_global_trade_split = { type = luxury_2 }
-			set_global_variable = {
-				name = done_quarterly_global_trade_luxury_2
-				days = 1
-			}
-		}
-
-	}
-}
-quarterly_global_trade_3 = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_3 }
-			}
-			GT_split_do_global_trade_split = { type = 3 }
-			set_global_variable = {
-				name = done_quarterly_global_trade_3
-				days = 1
-			}
-		}
-
-	}
-}
-quarterly_global_trade_4 = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_4 }
-			}
-			GT_split_do_global_trade_split = { type = 4 }
-			set_global_variable = {
-				name = done_quarterly_global_trade_4
-				days = 1
-			}
-		}
-
-	}
-}
-
-quarterly_global_trade_5 = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_5 }
-			}
-			GT_split_do_global_trade_split = { type = 5 }
-			set_global_variable = {
-				name = done_quarterly_global_trade_5
-				days = 1
-			}
-		}
-
-	}
-}
-
-quarterly_global_trade_6 = {
-	effect = {
-
-		if = {
-			limit = {
-				NOT = { has_global_variable = done_quarterly_global_trade_6 }
-			}
-			GT_split_do_global_trade_split = { type = 6 }
-			set_global_variable = {
-				name = done_quarterly_global_trade_6
-				days = 1
-			}
 		}
 
 	}

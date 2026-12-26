@@ -13,7 +13,10 @@ CURRENCY_gdp_10percent = {
 
 CURRENCY_debt_to_GDP_ratio = {
 	value = CURRENCY_national_debt_scaled_wealth_value_millions
-	divide = WEALTH_total_private_moveable_wealth_scaled
+	divide = {
+		value = WEALTH_total_private_moveable_wealth
+		divide = 10
+	}
 }
 
 CURRENCY_National_base_import_price_silver_10 = {
@@ -965,9 +968,10 @@ CURRENCY_national_debt_interest_impact_from_stability = {
 				divide = 100
 			}
 		}
+		max = 5
 	}
 	else = {
-		value = 100
+		value = 10
 	}
 }
 
@@ -1081,10 +1085,16 @@ CURRENCY_amt_circulated_deflation = {
 }
 
 CURRENCY_amt_circulated_deflation_demand_multiplier = {
-	# Scope: Country
-	# Function: Get the value by which to multiply pop demand based on inflation
+	# Scope: Governorship
+	# Reads the owner's price level, stored once a quarter by CURRENCY_store_demand_price_levels
 	value = 1
-	subtract = CURRENCY_amt_circulated_deflation
+	if = {
+		limit = {
+			exists = owner
+			owner ?= { has_variable = DEMAND_deflation_stored }
+		}
+		subtract = owner.var:DEMAND_deflation_stored
+	}
 }
 
 CURRENCY_amt_circulated_inflation = {
@@ -1103,8 +1113,16 @@ CURRENCY_amt_circulated_inflation = {
 }
 
 CURRENCY_amt_circulated_inflation_demand_multiplier = {
-	value = CURRENCY_amt_circulated_inflation
-	add = 1
+	# Scope: Governorship
+	# Reads the owner's price level, stored once a quarter by CURRENCY_store_demand_price_levels
+	value = 1
+	if = {
+		limit = {
+			exists = owner
+			owner ?= { has_variable = DEMAND_inflation_stored }
+		}
+		add = owner.var:DEMAND_inflation_stored
+	}
 }
 
 CURRENCY_amt_circulated_inflation_100th = {

@@ -2074,11 +2074,68 @@ CURRENCY_cache_power_trade_bonus = {
 	}
 }
 
+CURRENCY_cache_all_power_trade_bonuses = {
+	# Scope: any
+	# Function: CURRENCY_cache_power_trade_bonus for every currency, adding up the world total once
+	# instead of once per currency. Run after CURRENCY_cache_power
+	set_global_variable = {
+		name = CURRENCY_total_power_cached
+		value = {
+			value = 0
+			every_province = {
+				limit = {
+					has_variable = currency_name
+				}
+				add = var:CURRENCY_power_cached
+			}
+			min = 1
+		}
+	}
+	every_province = {
+		limit = {
+			has_variable = currency_name
+		}
+		set_variable = {
+			name = CURRENCY_power_trade_bonus_cached
+			value = {
+				value = var:CURRENCY_power_cached
+				divide = global_var:CURRENCY_total_power_cached
+				multiply = 0.5
+			}
+		}
+	}
+}
+
 CURRENCY_update_global_currency_status = {
 	# Scope: Random country
 	# Function: Update the score for every currency which determines whether it is in use as the global currency
 	
 	# TODO - https://github.com/sobisonator/imp19c/issues/453
+}
+
+CURRENCY_store_demand_price_levels = {
+	# Scope: Country
+	# Function: Store inflation and deflation for governorship demand to read. Working them out
+	# loops over the whole country, so it is done once a quarter rather than in every demand formula
+	if = {
+		limit = {
+			has_variable = official_currency
+			has_variable = CURRENCY_amt_circulated_thousands
+			has_variable = country_unit_price_grain
+		}
+		set_variable = {
+			name = DEMAND_deflation_stored
+			value = CURRENCY_amt_circulated_deflation
+		}
+		set_variable = {
+			name = DEMAND_inflation_stored
+			value = CURRENCY_amt_circulated_inflation
+		}
+	}
+	else = {
+		remove_variable = DEMAND_deflation_stored
+		remove_variable = DEMAND_inflation_stored
+	}
 }
 
 CURRENCY_cache_inflation_values = {

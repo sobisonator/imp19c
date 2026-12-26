@@ -2,6 +2,7 @@
 	set_global_variable = global_trade_triggered
 	every_country = {
 		GT_split_cache_DEMAND_reserve_accumulation_basis_svalues = yes
+		GT_split_cache_country_port_counts = yes
 		every_governorships = {
 			# Fallback for governorships created since the quarterly cache ran
 			if = {
@@ -134,7 +135,15 @@ GT_split_cache_governorship_quarterly_shipping = {
 			value = 0
 			every_governorship_state = {
 				every_state_province = {
-					add = SHIPPING_province_power
+					if = {
+						limit = {
+							has_variable = SHIPPING_province_power_cached
+						}
+						add = var:SHIPPING_province_power_cached
+					}
+					else = {
+						add = SHIPPING_province_power
+					}
 				}
 			}
 		}
@@ -674,6 +683,21 @@ GT_split_cache_national_raw_production = {
 	}
 }
 
+GT_split_cache_country_port_counts = {
+	# Scope: Country
+	# Naval demand divides by these country-wide counts once or more for every governorship
+	set_variable = {
+		name = FUNC_num_governorships_with_ports_cached
+		value = FUNC_num_governorships_with_ports
+		days = 1
+	}
+	set_variable = {
+		name = FUNC_num_ports_in_country_cached
+		value = FUNC_num_ports_in_country
+		days = 1
+	}
+}
+
 GT_split_cache_DEMAND_reserve_accumulation_basis_svalues = {
 	# Scope: Country
 	# Function: Cache DEMAND_reserve_accumulation_basis for gold and silver
@@ -963,7 +987,7 @@ GT_split_cache_governorship_infrastructure_capacity = {
 	# Function: Cache the governorship infrastructure capacity as a var
 	set_variable = {
 		name = governorship_infrastructure_capacity
-		value = TRADE_governorship_infrastructure_capacity_svalue
+		value = GT_split_infrastructure_capacity_from_cached_shipping
 	}
 }
 
@@ -1185,6 +1209,17 @@ GT_split_cache_TZ_penetration_values = {
 		}
 	}
 	every_country = {
+		# DIPLOMACY_power walks every province of an AI country: work it out once, not once per tradezone
+		if = {
+			limit = {
+				is_ai = yes
+			}
+			set_variable = {
+				name = DIPLOMACY_power_for_threshold
+				value = DIPLOMACY_power
+				days = 1
+			}
+		}
 		# TODO: Refactor this to use a single scripted effect with args
 		set_variable = {
 			name = TZ_penetration_india
@@ -1309,7 +1344,7 @@ GT_split_cache_minor_home_zone = {
 	if = {
 		limit = {
 			is_ai = yes
-			DIPLOMACY_power < DIPLOMACY_insignificant_threshold
+			DIPLOMACY_is_below_insignificant_threshold = yes
 			has_global_variable = done_trade_startup
 		}
 		set_local_variable = {
@@ -3917,6 +3952,64 @@ GT_do_all_wealth_distribution = {
 	# Function: Distribute the income and expenses across pops and the state
 	GT_split_calculate_all_trade_shares = yes
 	GT_split_distribute_income_all = yes
+	# Wealth floors (half of starting wealth), worked out once instead of once per trade category.
+	# Uses the pop counts already stored this quarter, the same ones the trade shares use
+	set_local_variable = {
+		name = GT_wealth_floor_upper_strata
+		value = {
+			value = var:governorship_upper_strata
+			multiply = WEALTH_upper_strata_mod
+			multiply = 0.5
+		}
+	}
+	set_local_variable = {
+		name = GT_wealth_floor_middle_strata
+		value = {
+			value = var:governorship_middle_strata
+			multiply = WEALTH_middle_strata_mod
+			multiply = 0.5
+		}
+	}
+	set_local_variable = {
+		name = GT_wealth_floor_lower_strata
+		value = {
+			value = var:governorship_lower_strata
+			multiply = WEALTH_lower_strata_mod
+			multiply = 0.5
+		}
+	}
+	set_local_variable = {
+		name = GT_wealth_floor_proletariat
+		value = {
+			value = var:governorship_proletariat
+			multiply = WEALTH_proletariat_mod
+			multiply = 0.5
+		}
+	}
+	set_local_variable = {
+		name = GT_wealth_floor_tribesmen
+		value = {
+			value = var:governorship_tribesmen
+			multiply = WEALTH_tribesmen_mod
+			multiply = 0.5
+		}
+	}
+	set_local_variable = {
+		name = GT_wealth_floor_indentured
+		value = {
+			value = var:governorship_indentured
+			multiply = WEALTH_indentured_mod
+			multiply = 0.5
+		}
+	}
+	set_local_variable = {
+		name = GT_wealth_floor_slaves
+		value = {
+			value = var:governorship_slaves
+			multiply = WEALTH_slaves_mod
+			multiply = 0.5
+		}
+	}
 	GT_split_distribute_expenses_all = yes
 }
 
@@ -4065,7 +4158,7 @@ GT_split_distribute_income_category = {
 		seller = proletariat
 	}
 	change_variable = {
-		name = lower_strata_wealth
+		name = proletariat_wealth
 		add = var:this_income_from_$category$_proletariat
 	}
 	# Tribesmen
@@ -4150,11 +4243,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:upper_strata_wealth < WEALTH_starting_upper_strata_half
+			var:upper_strata_wealth < local_var:GT_wealth_floor_upper_strata
 		}
 		set_variable = {
 			name = upper_strata_wealth
-			value = WEALTH_starting_upper_strata_half
+			value = local_var:GT_wealth_floor_upper_strata
 		}
 	}
 	# Middle strata
@@ -4168,11 +4261,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:middle_strata_wealth < WEALTH_starting_middle_strata_half
+			var:middle_strata_wealth < local_var:GT_wealth_floor_middle_strata
 		}
 		set_variable = {
 			name = middle_strata_wealth
-			value = WEALTH_starting_middle_strata_half
+			value = local_var:GT_wealth_floor_middle_strata
 		}
 	}
 	# Lower strata
@@ -4186,11 +4279,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:lower_strata_wealth < WEALTH_starting_lower_strata_half
+			var:lower_strata_wealth < local_var:GT_wealth_floor_lower_strata
 		}
 		set_variable = {
 			name = lower_strata_wealth
-			value = WEALTH_starting_lower_strata_half
+			value = local_var:GT_wealth_floor_lower_strata
 		}
 	}
 	# Proletariat
@@ -4204,11 +4297,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:proletariat_wealth < WEALTH_starting_proletariat_half
+			var:proletariat_wealth < local_var:GT_wealth_floor_proletariat
 		}
 		set_variable = {
 			name = proletariat_wealth
-			value = WEALTH_starting_proletariat_half
+			value = local_var:GT_wealth_floor_proletariat
 		}
 	}
 	# Tribesmen
@@ -4222,11 +4315,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:tribesmen_wealth < WEALTH_starting_tribesmen_half
+			var:tribesmen_wealth < local_var:GT_wealth_floor_tribesmen
 		}
 		set_variable = {
 			name = tribesmen_wealth
-			value = WEALTH_starting_tribesmen_half
+			value = local_var:GT_wealth_floor_tribesmen
 		}
 	}
 	# Indentured
@@ -4240,11 +4333,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:indentured_wealth < WEALTH_starting_indentured_half
+			var:indentured_wealth < local_var:GT_wealth_floor_indentured
 		}
 		set_variable = {
 			name = indentured_wealth
-			value = WEALTH_starting_indentured_half
+			value = local_var:GT_wealth_floor_indentured
 		}
 	}
 	# Slaves
@@ -4258,11 +4351,11 @@ GT_split_distribute_expenses_category = {
 	}
 	if = {
 		limit = {
-			var:slaves_wealth < WEALTH_starting_slaves_half
+			var:slaves_wealth < local_var:GT_wealth_floor_slaves
 		}
 		set_variable = {
 			name = slaves_wealth
-			value = WEALTH_starting_slaves_half
+			value = local_var:GT_wealth_floor_slaves
 		}
 	}
 }
@@ -8632,7 +8725,7 @@ GT_split_calculate_trade_shares = {
 				}
 			}
 			change_local_variable = {
-				name = trade_share_$category$_the_state_gold_reserves
+				name = trade_share_$category$_the_state_silver_reserves
 				multiply = DEMAND_silver_for_reserve_divided_by_base_demand
 			}
 

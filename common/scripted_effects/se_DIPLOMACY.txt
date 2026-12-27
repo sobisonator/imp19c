@@ -92,36 +92,58 @@ DIPLOMACY_cache_country_power_tradezone = {
 	# Scope: Country
 	# Function: Save the country's power in each tradezone, if above 100
 	save_scope_as = country_scope
-	set_variable = {
-		name = DIPLOMACY_power_$tradezone$
-		value = {
-			value = DIPLOMACY_power
-			multiply = var:TZ_penetration_$tradezone$
-			# Bonus multiplier for home-turf, % of this country's GDP in the TZ
-			# e.g. if this TZ contains 75% of the country's wealth, multiply the power rating by 1.75
-			multiply = {
-				value = 1
-				add = {
-					value = 0
-					every_governorships = {
-						#if = {
-							limit = {
-								capital_scope = {
-									$tradezone$_tradezone = { PROVINCE = yes }
+	# No presence in the zone means no power there, so skip the governorship loop
+	if = {
+		limit = {
+			var:TZ_penetration_$tradezone$ = 0
+		}
+		set_variable = {
+			name = DIPLOMACY_power_$tradezone$
+			value = 0
+		}
+	}
+	else = {
+		if = { # In case this effect is run on its own (eg. from a debug event)
+			limit = {
+				NOT = { has_variable = DIPLOMACY_power_this_update }
+			}
+			set_variable = {
+				name = DIPLOMACY_power_this_update
+				value = DIPLOMACY_power
+				days = 1
+			}
+		}
+		set_variable = {
+			name = DIPLOMACY_power_$tradezone$
+			value = {
+				value = var:DIPLOMACY_power_this_update
+				multiply = var:TZ_penetration_$tradezone$
+				# Bonus multiplier for home-turf, % of this country's GDP in the TZ
+				# e.g. if this TZ contains 75% of the country's wealth, multiply the power rating by 1.75
+				multiply = {
+					value = 1
+					add = {
+						value = 0
+						every_governorships = {
+							#if = {
+								limit = {
+									capital_scope = {
+										$tradezone$_tradezone = { PROVINCE = yes }
+									}
 								}
-							}
-							add = {
-								value = WEALTH_governorship_total
-							}
-						#}
+								add = {
+									value = WEALTH_governorship_total
+								}
+							#}
+						}
+						min = 0.01
+						divide = {
+							value = var:WEALTH_total_private_moveable_wealth
+							divide = 128
+						}
 					}
-					min = 0.01
-					divide = {
-						value = var:WEALTH_total_private_moveable_wealth
-						divide = 128
-					}
-				}
 
+				}
 			}
 		}
 	}
@@ -188,6 +210,12 @@ DIPLOMACY_get_top_global_powers = {
 
 DIPLOMACY_update_global_power_status = {
 	every_country = {
+		# The same for all 22 tradezones, so work it out once per country
+		set_variable = {
+			name = DIPLOMACY_power_this_update
+			value = DIPLOMACY_power
+			days = 1
+		}
 		every_tradezone_complex = {
 			APPLY = DIPLOMACY_cache_country_power_tradezone
 		}
@@ -358,6 +386,13 @@ DIPLOMACY_add_colonial_outpost = {
     	name = colonial_outpost_owner
     	value = $outpost_owner$
     }
+	save_scope_as = new_outpost_province
+	$outpost_owner$ = {
+		add_to_variable_list = {
+			name = SHIPPING_colonial_outposts
+			target = scope:new_outpost_province
+		}
+	}
 
 }
 

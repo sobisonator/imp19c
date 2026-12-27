@@ -1173,13 +1173,34 @@ CURRENCY_governorship_send_to_reserves = {
 		}
 	}
 
+	# Production minus demand, calculated once, reusing this quarter's demand
+	set_local_variable = {
+		name = gt_demand
+		value = {
+			value = 0
+			if = {
+				limit = { has_variable = DEMAND_$tradegood$_cached }
+				add = var:DEMAND_$tradegood$_cached
+			}
+			else = {
+				add = DEMAND_$tradegood$
+			}
+		}
+	}
+	set_local_variable = {
+		name = gt_difference
+		value = {
+			value = GOODS_governorship_$tradegood$_produced
+			subtract = local_var:gt_demand
+		}
+	}
 	if = {
 		limit = {
-			DEMAND_difference_$tradegood$ > 0
+			local_var:gt_difference > 0
 		}
 		change_local_variable = {
 			name = $tradegood$_for_reserves
-			add = DEMAND_difference_$tradegood$
+			add = local_var:gt_difference
 		}
 	}
 
@@ -1987,9 +2008,10 @@ CURRENCY_distribute_governorship_minted_currency = {
 CURRENCY_apply_inflation_wealth_malus_country = {
 	# Scope: Country
 	# Function: Check if the pops' wealth needs to be reduced due to inflation, and if it does, do so.
+	CURRENCY_cache_inflation_values = yes
 	if = {
 		limit = {
-			CURRENCY_amt_circulated_inflation_wealth_multiplier < 1
+			var:CURRENCY_inflation_multiplier_cached < 1
 		}
 		every_governorships = {
 			CURRENCY_apply_inflation_wealth_malus_governorship = yes
@@ -2002,27 +2024,27 @@ CURRENCY_apply_inflation_wealth_malus_governorship = {
 	# Function: Reduce every pops' wealth by the percentage amount determined by inflation due to excess money supply
 	change_variable = {
 		name = upper_strata_wealth
-		multiply = CURRENCY_amt_circulated_inflation_wealth_multiplier
+		multiply = owner.var:CURRENCY_inflation_multiplier_cached
 	}
 	change_variable = {
 		name = middle_strata_wealth
-		multiply = CURRENCY_amt_circulated_inflation_wealth_multiplier
+		multiply = owner.var:CURRENCY_inflation_multiplier_cached
 	}
 	change_variable = {
 		name = lower_strata_wealth
-		multiply = CURRENCY_amt_circulated_inflation_wealth_multiplier
+		multiply = owner.var:CURRENCY_inflation_multiplier_cached
 	}
 	change_variable = {
 		name = proletariat_wealth
-		multiply = CURRENCY_amt_circulated_inflation_wealth_multiplier
+		multiply = owner.var:CURRENCY_inflation_multiplier_cached
 	}
 	change_variable = {
 		name = tribesmen_wealth
-		multiply = CURRENCY_amt_circulated_inflation_wealth_multiplier
+		multiply = owner.var:CURRENCY_inflation_multiplier_cached
 	}
 	change_variable = {
 		name = indentured_wealth
-		multiply = CURRENCY_amt_circulated_inflation_wealth_multiplier
+		multiply = owner.var:CURRENCY_inflation_multiplier_cached
 	}
 }
 
@@ -2052,9 +2074,85 @@ CURRENCY_cache_power_trade_bonus = {
 	}
 }
 
+CURRENCY_cache_all_power_trade_bonuses = {
+	# Scope: any
+	# Function: CURRENCY_cache_power_trade_bonus for every currency, adding up the world total once
+	# instead of once per currency. Run after CURRENCY_cache_power
+	set_global_variable = {
+		name = CURRENCY_total_power_cached
+		value = {
+			value = 0
+			every_province = {
+				limit = {
+					has_variable = currency_name
+				}
+				add = var:CURRENCY_power_cached
+			}
+			min = 1
+		}
+	}
+	every_province = {
+		limit = {
+			has_variable = currency_name
+		}
+		set_variable = {
+			name = CURRENCY_power_trade_bonus_cached
+			value = {
+				value = var:CURRENCY_power_cached
+				divide = global_var:CURRENCY_total_power_cached
+				multiply = 0.5
+			}
+		}
+	}
+}
+
 CURRENCY_update_global_currency_status = {
 	# Scope: Random country
 	# Function: Update the score for every currency which determines whether it is in use as the global currency
 	
 	# TODO - https://github.com/sobisonator/imp19c/issues/453
+}
+
+CURRENCY_store_demand_price_levels = {
+	# Scope: Country
+	# Function: Store inflation and deflation for governorship demand to read. Working them out
+	# loops over the whole country, so it is done once a quarter rather than in every demand formula
+	if = {
+		limit = {
+			has_variable = official_currency
+			has_variable = CURRENCY_amt_circulated_thousands
+			has_variable = country_unit_price_grain
+		}
+		set_variable = {
+			name = DEMAND_deflation_stored
+			value = CURRENCY_amt_circulated_deflation
+		}
+		set_variable = {
+			name = DEMAND_inflation_stored
+			value = CURRENCY_amt_circulated_inflation
+		}
+	}
+	else = {
+		remove_variable = DEMAND_deflation_stored
+		remove_variable = DEMAND_inflation_stored
+	}
+}
+
+CURRENCY_cache_inflation_values = {
+	# Scope: Country
+	# Function: Inflation and deflation loop over every governorship of the country,
+	# so calculate them once a day and read the stored values inside governorship loops
+	if = {
+		limit = { NOT = { has_variable = CURRENCY_deflation_cached } }
+		set_variable = {
+			name = CURRENCY_deflation_cached
+			value = CURRENCY_amt_circulated_deflation
+			days = 1
+		}
+		set_variable = {
+			name = CURRENCY_inflation_multiplier_cached
+			value = CURRENCY_amt_circulated_inflation_wealth_multiplier
+			days = 1
+		}
+	}
 }

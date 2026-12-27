@@ -85,10 +85,36 @@ SHIPPING_setup_trade_chokepoints_TZ = {
 	}
 }
 
+SHIPPING_rebuild_colonial_outpost_lists = {
+	# Scope: any
+	# Function: give every country a list of the provinces where it holds a colonial outpost
+	every_country = {
+		clear_variable_list = SHIPPING_colonial_outposts
+	}
+	every_province = {
+		limit = {
+			has_variable = colonial_outpost_owner
+		}
+		save_scope_as = outpost_province
+		if = {
+			limit = {
+				exists = var:colonial_outpost_owner
+			}
+			var:colonial_outpost_owner = {
+				add_to_variable_list = {
+					name = SHIPPING_colonial_outposts
+					target = scope:outpost_province
+				}
+			}
+		}
+	}
+}
+
 SHIPPING_update_TZ_overview_piecharts = {
 	# Scope: country (any)
 	# Function: Create the data structure necessary to populate a CustomPieChart widget for trade power
 	# Also make an ordered list in every TZ of provinces with over 10 trade power ordered by shipping power
+	SHIPPING_rebuild_colonial_outpost_lists = yes # One world scan, instead of one per country per tradezone
 	every_province = {
 		limit = {
 			has_variable = tracking_TZ_shipping_for_tag
@@ -119,8 +145,10 @@ SHIPPING_update_TZ_overview_piecharts = {
 			}
 			save_scope_as = current_country
 			# Set a tracking province to be used as an item in the piechart datamodel
-			random_province = {
+			# It only holds data, so use one of this country's own provinces in the TZ rather than searching the world
+			random_owned_province = {
 				limit = {
+					state.governorship.var:trade_center = scope:current_TZ
 					NOT = {
 						has_variable = tracking_TZ_shipping_for_tag
 					}
@@ -141,15 +169,10 @@ SHIPPING_update_TZ_overview_piecharts = {
 			}
 			## Start adding up the province shipping power
 			# Colonial outposts
-			every_ownable_province = {
+			every_in_list = {
+				variable = SHIPPING_colonial_outposts
 				limit = {
-					has_variable = colonial_outpost_owner
-					trigger_if = {
-						limit = {
-							has_variable = colonial_outpost_owner
-						}
-						var:colonial_outpost_owner = scope:current_country
-					}
+					var:colonial_outpost_owner = scope:current_country
 					trigger_if = {
 						limit = {
 							has_owner = yes
@@ -174,15 +197,21 @@ SHIPPING_update_TZ_overview_piecharts = {
 					state.governorship.var:trade_center = scope:current_TZ
 				}
 				save_scope_as = current_province
+				# Calculated once, then reused below and by the governorship caches later in the reset
+				set_variable = {
+					name = SHIPPING_province_power_cached
+					value = SHIPPING_province_power
+					days = 3
+				}
 				scope:tracking_province = {
 					change_variable = {
 						name = shipping_power_total
-						add = scope:current_province.SHIPPING_province_power
+						add = scope:current_province.var:SHIPPING_province_power_cached
 					}
 				}
 				if = {
 					limit = {
-						SHIPPING_province_power > 10
+						var:SHIPPING_province_power_cached > 10
 					}
 					scope:current_TZ = {
 						add_to_variable_list = {
@@ -395,9 +424,7 @@ SHIPPING_update_TZ_overview_piecharts = {
 		# Make sure the contents of top_shipping_provinces is ordered
 		ordered_in_list = {
 			variable = top_shipping_provinces
-			order_by = {
-				value = SHIPPING_province_power
-			}
+			order_by = var:SHIPPING_province_power_cached
 			save_scope_as = this_province
 			scope:current_TZ = {
 				add_to_variable_list = {

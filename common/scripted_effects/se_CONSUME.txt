@@ -19,17 +19,27 @@ CONSUME_setup_variables_tradegood = {
 CONSUME_all_stockpiles = {
 	# Scope: Governorship
 	# Function: trigger CONSUME_from_stockpile for every named tradegood stockpile in a governorship
+	# Look up the owner's deflation once: reading it loops over all of the owner's governorships
+	owner = { CURRENCY_cache_inflation_values = yes }
 	every_tradegood_complex = {
 		APPLY = CONSUME_from_stockpile
 	}
 }
 
 CONSUME_from_stockpile = {
+	# Reuse the demand calculated for this quarter's trade. Only calculate it if missing (eg. a new governorship)
+	if = {
+		limit = { NOT = { has_variable = DEMAND_$tradegood$_cached } }
+		set_variable = {
+			name = DEMAND_$tradegood$_cached
+			value = DEMAND_$tradegood$
+		}
+	}
 	# Scope: Governorship
 	# Function: Get the percentage shortage of a tradegood in this governorship
 	change_variable = {
 		name = $tradegood$_stockpile
-		subtract = DEMAND_$tradegood$
+		subtract = var:DEMAND_$tradegood$_cached
 	}
 	CONSUME_update_shortage = {
 		tradegood = $tradegood$
@@ -56,7 +66,7 @@ CONSUME_update_shortage = {
 			change_variable = {
 				name = shortage_$tradegood$
 				divide = {
-					value = DEMAND_$tradegood$
+					value = var:DEMAND_$tradegood$_cached
 					min = 0.001
 				}
 			}
@@ -70,19 +80,19 @@ CONSUME_update_shortage = {
 				has_variable = shortage_$tradegood$
 				OR = {
 					var:$tradegood$_stockpile > 0
-					DEMAND_$tradegood$ = 0 
+					var:DEMAND_$tradegood$_cached = 0 
 				}
 			}
 			remove_variable = shortage_$tradegood$
 		}
 		if = {
 			limit = {
-				owner.CURRENCY_amt_circulated_deflation > 0
+				owner.var:CURRENCY_deflation_cached > 0
 				has_variable = shortage_$tradegood$
 			}
 			change_variable = {
 				name = shortage_$tradegood$
-				add = owner.CURRENCY_amt_circulated_deflation
+				add = owner.var:CURRENCY_deflation_cached
 			}
 			if = {
 				limit = {
@@ -96,12 +106,12 @@ CONSUME_update_shortage = {
 		}
 		else_if = {
 			limit = {
-				owner.CURRENCY_amt_circulated_deflation > 0
+				owner.var:CURRENCY_deflation_cached > 0
 				NOT = { has_variable = shortage_$tradegood$ }
 			}
 			set_variable = {
 				name = shortage_$tradegood$
-				value = owner.CURRENCY_amt_circulated_deflation
+				value = owner.var:CURRENCY_deflation_cached
 			}
 		}
 		# Add shortage from price elasticity impact

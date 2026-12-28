@@ -1,306 +1,131 @@
-@portraittopspacer = 100
+@portraittopspacer = 304
+
 template event_portrait 
 {
 	flowcontainer = {
 		direction = vertical
-		spacing = 5
+		
+		spacing = 4
+		
 		cpt_button = {
-			size = { 90 135 }
-			new_country_flag = {
-				visible = "[Not( EqualTo_int32( Character.GetEmployer.GetId, Player.GetId ) )]"
-				datacontext = "[Character.GetEmployer]"
-				tooltip = "[Character.GetEmployer.GetName]"
-				position = { -5 0 }
+		
+			size = { 70 105 }
+		
+			country_flag = {
+				position = { 1 2 }
+				tooltip = "[Character.GetEmployer.GetDescriptiveName]"
 				parentanchor = top|right
-				blockoverride "Size" { size = { 32 32 } }
-				blockoverride "On_click" { onclick = "[OpenDiplomacy(Character.GetEmployer)]" }
-				blockoverride "Flag" {
-					texture = "[Country.AccessCoatOfArms.GetTexture('(int32)56','(int32)56')]"
-					frame = "[Country.AccessCoatOfArms.GetFrame('(int32)56','(int32)56')]"
-					framesize = { 56 56 }
+				visible = "[Not( EqualTo_int32( Character.GetEmployer.GetId, Player.GetId ) )]"  
+				
+				datacontext = "[Character.GetEmployer]"
+
+				blockoverride "flag"
+				{
+					texture = "[Character.GetEmployer.AccessCoatOfArms.GetTexture('(int32)120','(int32)120')]"
+					frame = "[Character.GetEmployer.AccessCoatOfArms.GetFrame('(int32)120','(int32)120')]"
+					framesize = { 120 120 }
 				}
-				blockoverride "FlagOverlord" {
-					texture = "[Country.GetOverlord.AccessCoatOfArms.GetTexture('(int32)56','(int32)56')]"
-					frame = "[Country.GetOverlord.AccessCoatOfArms.GetFrame('(int32)56','(int32)56')]"
-					framesize = { 56 56 }
+				
+				blockoverride "size"
+				{
+					size = { 32 32 }
+				}
+				
+				blockoverride "click"
+				{
+					onclick = "[OpenDiplomacy(Character.GetEmployer)]"
 				}
 			}
 		}
+		
 		container = {
 			tag = {
 				name = "header"
 				#size = { 120 32 }
-				#tooltip = "[Character.GetFamilyMemberText]"
-				text = "[Character.Custom('get_short_surname_or_peerage_loc')]"
-				max_width = 90
-				minimumsize = { 90 0 }
+				tooltip = "[Character.GetFamilyMemberText]"
+				text = "[Character.GetPraenomen]"
+				max_width = 70
+				minimumsize = { 70 0 }
 			}
 		}
 	}
 }
 
-@window_width = 1200
+
 base_window = {
 	name = "event_window"
 	parentanchor = center
-	position = { 0 80 }
-	#position = { 20 40 }
-	minimumsize = { @window_width 650 } #Width with top image should always be 756, otherwse this
-	blockoverride "BackgroundGradient" {
-		modify_texture = {
-			texture = "gfx/interface/base_parts/horizontal_gradient_stretch_black_double.dds"
-			blend_mode = alphamultiply
-		}
-	}
+	position = { 0 38 }
+	minimumsize = { 694 540 } #Width with top image should always be 756, otherwse this
+	blockoverride "Drop_shadow" { visible = yes }
+	blockoverride "DropShadowAlpha" { alpha = 0.3 }
+	blockoverride "WindowAlpha" { alpha = 1 }
+	
 	state = {
 		name = _show 
 		start_sound = {
 			soundeffect = "event:/SFX/UI/Generic/2.0/sfx_ui_snapshot_windows"
 		}
 	}
+
 	icon = {
 		visible = "[Or( EventWindow.HasRightPortraitCharacter('0'), EventWindow.HasLeftPortraitCharacter('0') )]"
-		size = { 840 140 }
+		size = { 756 137 }
+		texture = "gfx/interface/ornamental/event_top_white.dds"
 		widgetanchor = bottom
-		position = { 180 10 }
-		using = black_background
-		modify_texture = {
-			texture = "gfx/interface/header_decorations/event_top_white.dds"
-			blend_mode = alphamultiply
-		}
+		position = { 0 10 }
 	}
+	
+	vbox = {
+		using = MainWindowHeaderBoxCentered
+		
+		blockoverride "Title_text" { text = "[EventWindow.GetTitle]" }
+		
+		vbox = {
+			layoutpolicy_vertical = expanding
+		}
+		
+	}
+	
 	icon = {
 		visible = "[Or( EventWindow.HasRightPortraitCharacter('0'), EventWindow.HasLeftPortraitCharacter('0') )]"
-		size = { 840 140 }
+		size = { 756 137 }
+		texture = "gfx/interface/ornamental/event_top_red.dds"
 		widgetanchor = bottom
-		position = { 180 10 }
-		using = red_background
-		modify_texture = {
-			texture = "gfx/interface/header_decorations/event_top_red.dds"
-			blend_mode = alphamultiply
-		}
+		position = { 0 10 }
 	}
-	flowcontainer = {
-		direction = vertical
-		ignoreinvisible = yes
-		spacing = 5
-		widget = {
-			size = { @window_width 9 }
-			using = MainWindowHeaderLine
-		}
-		flowcontainer = {
-			spacing = 15
-			margin_top = 5
-			parentanchor = hcenter
-			icon = {
-				size = { 44 24 }
-				parentanchor = bottom
-				texture = "gfx/interface/base_parts/base_color.dds"
-				color = { 0.95 0.8 0.44 1 }
-				modify_texture = {
-					texture = "gfx/interface/images/elements/side_pattern.dds"
-					blend_mode = alphamultiply
-					framesize = { 44 24 }
-					frame = 1
-				}
-			}
-			textbox = {
-				fontsize = 38
-				align = hcenter
-				font = HeaderFont
-				using = Highlight_FontColor
-				text = "[EventWindow.GetTitle]"
-				autoresize = yes
-			}
-			icon = {
-				size = { 44 24 }
-				parentanchor = bottom
-				texture = "gfx/interface/base_parts/base_color.dds"
-				color = { 0.95 0.8 0.44 1 }
-				modify_texture = {
-					texture = "gfx/interface/images/elements/side_pattern.dds"
-					blend_mode = alphamultiply
-					framesize = { 44 24 }
-					frame = 2
-				}
-			}
-		}
-	}
-	goto_button = {
-		name = "goto_button"
-		position = { -20 20 }
-		parentanchor = right
-		shortcut = "go_to_button"
-		visible = "[EventWindow.HasLocation]"
-		blockoverride "On_click" { onclick = "[EventWindow.GoToLocation]" }
-		tooltip = "go_to"
-	}
+	
 	icon = {
-		name = "event_picture"
-		size = { 600 600 }
-		parentanchor = right|bottom
-		alpha = 0.8
-		texture = "[EventWindow.GetEventPicture]"
-		#tooltip = "[EventWindow.GetDebugInfo]"
-		modify_texture = {
-			block "WindowBase" { texture = "gfx/interface/base_parts/new_elements/background_one_corner_r_inner_alpha.dds" }
-			blend_mode = alphamultiply
-			spriteType = Corneredtiled
-			spriteborder = { 40 40 }
-		}
+		#size = { 373 68 }
+		position = { -1 -2 }
+		texture = "gfx/interface/ornamental/event_bot_white.dds"
+		widgetanchor = top|hcenter
+		parentanchor = bottom|hcenter
+		scale = 0.75
+		alpha = 0.4
+		color = { 0 0 0 1 }
 	}
-	widget = {
-		size = { @window_width 580 }
-		position = { 15 70 }
-		flowcontainer = {
-			parentanchor = vcenter
-			flowcontainer = {
-				name = "portraits_left"
-				visible = "[EventWindow.HasLeftPortraitCharacter('0')]"
-				ignoreinvisible = yes
-				direction = vertical
-				spacing = 4
-				#position = { 19 @portraittopspacer }
-				container = {
-					using = event_portrait
-					name = "portrait_left"
-					parentanchor = hcenter
-					datacontext = "[EventWindow.GetLeftPortraitCharacter('0')]"
-					visible = "[EventWindow.HasLeftPortraitCharacter('0')]"
-				}
-				container = {
-					using = event_portrait
-					name = "portrait_left_small_1"
-					parentanchor = hcenter
-					datacontext = "[EventWindow.GetLeftPortraitCharacter('1')]"
-					visible = "[EventWindow.HasLeftPortraitCharacter('1')]"
-				}
-				container = {
-					using = event_portrait
-					name = "portrait_left_small_2"
-					parentanchor = hcenter
-					datacontext = "[EventWindow.GetLeftPortraitCharacter('2')]"
-					visible = "[EventWindow.HasLeftPortraitCharacter('2')]"
-				}
-				widget = { size = { 1 24 } visible = "[EventWindow.HasLeftPortraitCharacter('2')]" }
-			}
-			flowcontainer = {
-				name = "Bottom"
-				#position = { 0 0 }
-				parentanchor = vcenter
-				ignoreinvisible = yes
-				flowcontainer = {
-					direction = vertical
-					ignoreinvisible = yes
-					flowcontainer = {
-						name = "Center_Box_big"
-						direction = vertical
-						margin = { 5 10 }
-						ignoreinvisible = yes
-						minimumsize = { 0 0 }
-						#visible = "[Or( EventWindow.HasRightPortraitCharacter('0'), EventWindow.HasLeftPortraitCharacter('0') )]"
-						scrollarea = {
-							parentanchor = hcenter
-							name = "description_scrollarea_big"
-							maximumsize = { -1 400 }
-							scrollbarpolicy_horizontal = always_off
-							scrollbar_vertical = {
-								using = VerticalScrollBar
-							}
-							
-							scrollwidget = {
-								textbox = {
-									name = "description_big"
-									resizeparent = yes
-									minimumsize = { 580 0 }
-									maximumsize = { 580 -1 }
-									multiline = yes
-									using = BaseFontM
-									using = Default_FontColor
-									autoresize = yes
-									margin = { 12 3 }
-									align = top|left
-									text = "[EventWindow.GetDescription]"
-								}
-							}
-						}
-					} 
-					widget = {
-						size = { 0 20 }
-					}
-					fixedgridbox = {
-						parentanchor = hcenter
-						name = "option_grid"
-						addcolumn = 550
-						addrow = 38
-						minimumsize = { 0 0 }
-						item = {
-							container = {
-								using = eventbutton
-							}
-						}
-					}
-					
-					widget = {
-						name = "spacer_big_3"
-						size = { 0 20 }
-					} 
-					
-				}
-			}
-			flowcontainer = {
-				name = "portraits_right"
-				visible = "[EventWindow.HasRightPortraitCharacter('0')]"
-				ignoreinvisible = yes
-				direction = vertical
-				spacing = 4
-				#parentanchor = right
-				#position = { -19 @portraittopspacer }
-				container = {
-					using = event_portrait
-					name = "portrait_right"
-					parentanchor = hcenter
-					datacontext = "[EventWindow.GetRightPortraitCharacter('0')]"
-					visible = "[EventWindow.HasRightPortraitCharacter('0')]"
-					blockoverride "portrait_transformation"
-					{
-						portrait_scale = { -1 1 }
-						portrait_offset = { 1 0 }
-					}
-				}
-				
-				container = {
-					using = event_portrait
-					name = "portrait_right_small_1"
-					parentanchor = hcenter
-					datacontext = "[EventWindow.GetRightPortraitCharacter('1')]"
-					visible = "[EventWindow.HasRightPortraitCharacter('1')]"
-					blockoverride "portrait_transformation"
-					{
-						portrait_scale = { -1 1 }
-						portrait_offset = { 1 0 }
-					}
-				}
-				
-				container = {
-					using = event_portrait
-					name = "portrait_right_small_2"
-					parentanchor = hcenter
-					datacontext = "[EventWindow.GetRightPortraitCharacter('2')]"
-					visible = "[EventWindow.HasRightPortraitCharacter('2')]"
-					blockoverride "portrait_transformation"
-					{
-						portrait_scale = { -1 1 }
-						portrait_offset = { 1 0 }
-					}
-				}
-				widget = { size = { 1 24 } visible = "[EventWindow.HasLeftPortraitCharacter('2')]" }
-			}
-		}
+	
+	icon = {
+		#size = { 373 68 }
+		position = { 0 -6 }
+		texture = "gfx/interface/ornamental/event_bot_white.dds"
+		widgetanchor = top|hcenter
+		parentanchor = bottom|hcenter
+		scale = 0.75
 	}
+	
+	icon = {
+		position = { 6 -54 }
+		texture = "gfx/interface/ornamental/event_bot_red.dds"
+		widgetanchor = hcenter
+		parentanchor = bottom|hcenter
+		scale = 0.75
+	}
+	
 	container = {
 		resizeparent = yes
-		visible = no
+		
 		flowcontainer = {
 			name = "portraits_left"
 			visible = "[EventWindow.HasLeftPortraitCharacter('0')]"
@@ -391,7 +216,7 @@ base_window = {
 			margin_widget = {
 				size = { 44 280 }
 				icon = {
-					using = red_background
+					texture = "gfx/interface/base_parts/background_red.dds"
 					position = { 12 42 }
 					size = { 40 260 }
 					
@@ -428,15 +253,15 @@ base_window = {
 					widget = {
 						visible = "[Or( EventWindow.HasRightPortraitCharacter('0'), EventWindow.HasLeftPortraitCharacter('0') )]"
 						name = "spacing_w"
-						size = { 800 0 }
+						size = { 660 0 }
 					}
 
 					margin_widget = {
-						size = { 650 249 }
+						size = { 600 249 }
 						parentanchor = hcenter
 						icon = {
 							name = "event_picture"
-							size = { 650 239 }
+							size = { 600 239 }
 							texture = "[EventWindow.GetEventPicture]"
 							tooltip = "[EventWindow.GetDebugInfo]"
 							alpha = 0.8
@@ -446,10 +271,10 @@ base_window = {
 					scrollarea = {
 						parentanchor = hcenter
 						name = "description_scrollarea"
-						maximumsize = { -1 500 }
+						maximumsize = { -1 340 }
 						scrollbarpolicy_horizontal = always_off
-						#фон маленький
-						#using = NoninteractableBG
+						
+						using = NoninteractableBG
 						blockoverride "Margins" { 
 							margin = { 4 7 } 
 							margin_bottom = 10
@@ -463,10 +288,10 @@ base_window = {
 								name = "description"
 								resizeparent = yes
 								minimumsize = { 560 0 }
-								maximumsize = { 580 -1 }
+								maximumsize = { 560 -1 }
 								multiline = yes
 								using = BaseFontM
-								using = Default_FontColor
+								using = Black_FontColor
 								autoresize = yes
 								margin = { 12 0 }
 								align = top|left
@@ -477,7 +302,7 @@ base_window = {
 					
 					widget = {
 						name = "spacer_2"
-						size = { 0 10 }
+						size = { 0 20 }
 					}
 				}
 				
@@ -489,34 +314,33 @@ base_window = {
 					minimumsize = { 0 0 }
 					visible = "[Or( EventWindow.HasRightPortraitCharacter('0'), EventWindow.HasLeftPortraitCharacter('0') )]"
 					
-					widget = { size = { 0 56 } }
+					widget = { size = { 0 54 } }
 					
 					widget = {
 						visible = "[Or( EventWindow.HasRightPortraitCharacter('0'), EventWindow.HasLeftPortraitCharacter('0') )]"
 						name = "spacing_w_big"
-						size = { 880 0 }
+						size = { 660 0 }
 					}
 
 					margin_widget = {
-						size = { 620 242 }
+						size = { 600 242 }
 						parentanchor = hcenter
 						icon = {
 							name = "event_picture_big"
-							size = { 620 239 }
+							size = { 600 239 }
 							texture = "[EventWindow.GetEventPicture]"
-							using = portrait_x32y32bd_alpha
 							tooltip = "[EventWindow.GetDebugInfo]"
-							#alpha = 0.8
+							alpha = 0.8
 						}
 					}
 					widget = { size = { 0 10 } }
 					scrollarea = {
 						parentanchor = hcenter
 						name = "description_scrollarea_big"
-						maximumsize = { -1 400 }
+						maximumsize = { -1 340 }
 						scrollbarpolicy_horizontal = always_off
-						#фон большой
-						#using = NoninteractableBG
+						
+						using = NoninteractableBG
 						blockoverride "Margins" { 
 							margin = { 2 7 } 
 							margin_bottom = 10
@@ -530,10 +354,10 @@ base_window = {
 								name = "description_big"
 								resizeparent = yes
 								minimumsize = { 560 0 }
-								maximumsize = { 680 -1 }
+								maximumsize = { 560 -1 }
 								multiline = yes
 								using = BaseFontM
-								using = Default_FontColor
+								using = Black_FontColor
 								autoresize = yes
 								margin = { 12 3 }
 								align = top|left
@@ -543,7 +367,7 @@ base_window = {
 					}
 				} 
 				widget = {
-					size = { 0 24 }
+					size = { 0 34 }
 				}
 				fixedgridbox = {
 					parentanchor = hcenter
@@ -560,7 +384,7 @@ base_window = {
 				
 				widget = {
 					name = "spacer_big_3"
-					size = { 0 20 }
+					size = { 0 30 }
 				} 
 				
 			}
@@ -568,7 +392,7 @@ base_window = {
 			margin_widget = {
 				size = { 44 280 }
 				icon = {
-					using = red_background
+					texture = "gfx/interface/base_parts/background_red.dds"
 					parentanchor = right
 					position = { -12 42 }
 					size = { 40 260 }
@@ -605,6 +429,7 @@ base_window = {
 	}
 }
 
+#Use for tutorial window also
 window = { ####Currently unused
 	gfxtype = windowgfx
 	name = "major_event_window"
@@ -753,21 +578,9 @@ base_sub_window = {
 	parentanchor = bottom|hcenter
 	movable = yes
 	position = { 0 400 }
-	size = { 480 380 }
+	size = { 480 340 }
 	
-	blockoverride "Title_text" { 
-		textbox = {
-			position = { 10 -12 }
-			parentanchor = top|left
-			maximumsize = { 480 30 }
-			text = "[EventWindow.GetTitle]"
-			fontsize = 18
-			autoresize = yes
-			multiline = yes
-			using = BaseFontM
-			using = Default_FontColor
-		}
-	}
+	blockoverride "Title_text" { text = "[EventWindow.GetTitle]" }
 	
 	blockoverride "White_buttons"
 	{
@@ -791,37 +604,14 @@ base_sub_window = {
 		size = { 100 150 }      
 		position = { 14 44 }
 	}
-
-	new_country_flag = {
-        visible = "[EventWindow.HasLeftPortraitCharacter('0')]"
-		datacontext = "[EventWindow.GetLeftPortraitCharacter('0').GetCountry]"
-		blockoverride "Size" { size = { 56 56 } }
-		position = { 40 190 }
-    }
-
-	cpt_button = {
-		name = "portrait_right"
-		visible = "[EventWindow.HasRightPortraitCharacter('0')]"
-		datacontext = "[EventWindow.GetRightPortraitCharacter('0')]"
-		parentanchor = left
-		size = { 100 150 }      
-		position = { 360 44 }
-	}
-
-	new_country_flag = {
-        visible = "[EventWindow.HasRightPortraitCharacter('0')]"
-		datacontext = "[EventWindow.GetRightPortraitCharacter('0').GetCountry]"
-		blockoverride "Size" { size = { 56 56 } }
-		position = { 384 190 }
-    }
 	
 	textbox = {
 		name = "description"
-		size = { 250 300 }
-		position = { 120 54 }
+		size = { 350 300 }
+		position = { 120 44 }
 		multiline = yes
 		using = BaseFontS
-		using = Default_FontColor
+		using = Black_FontColor
 		margin = { 10 0 }
 		align = top
 		text = "[EventWindow.GetDescription]"
